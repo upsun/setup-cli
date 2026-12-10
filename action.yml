@@ -1,0 +1,29 @@
+name: Setup Upsun CLI
+description: Install the Upsun CLI from its GitHub release, and add it to the PATH.
+author: Upsun
+branding:
+  icon: terminal
+  color: purple
+
+inputs:
+  version:
+    description: The CLI version to install (e.g. 5.19.1), or "latest".
+    default: latest
+
+outputs:
+  version:
+    description: The installed CLI version.
+    value: ${{ steps.install.outputs.version }}
+  path:
+    description: The directory containing the CLI executable.
+    value: ${{ steps.install.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

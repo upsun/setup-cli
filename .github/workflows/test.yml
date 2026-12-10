@@ -1,0 +1,55 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Daily, to catch changes in CLI releases or runners.
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck install.sh
+
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: setup
+        uses: ./
+      - shell: bash
+        env:
+          VERSION: ${{ steps.setup.outputs.version }}
+        run: |
+          upsun --version | tee version.txt
+          grep -F " $VERSION" version.txt
+          test "$UPSUN_CLI_NO_INTERACTION" = 1
+      - id: cached
+        uses: ./
+      - shell: bash
+        env:
+          VERSION: ${{ steps.setup.outputs.version }}
+          CACHED_VERSION: ${{ steps.cached.outputs.version }}
+        run: test "$VERSION" = "$CACHED_VERSION"
+
+  pinned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./
+        with:
+          version: v5.19.1
+      - run: |
+          upsun --version | tee version.txt
+          grep -F ' 5.19.1' version.txt
