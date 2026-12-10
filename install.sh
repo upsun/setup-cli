@@ -70,7 +70,8 @@ else
 
   mkdir -p "$tmp/extract"
   if [ "$ext" = zip ]; then
-    unzip -q "$tmp/$archive" -d "$tmp/extract"
+    # Windows' own tar (bsdtar) reads zip files, unlike Git Bash's, which may not have unzip.
+    "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$tmp/$archive")" -C "$(cygpath -w "$tmp/extract")"
   else
     tar -xzf "$tmp/$archive" -C "$tmp/extract"
   fi
